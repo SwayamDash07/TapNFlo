@@ -20,8 +20,7 @@ app.use(express.json());
 // ─────────────────────────────────────
 const store = {
   users: {
-    'UID123456': { name: 'Swayam', balance: 500, pin: null, threshold: 100 },
-    'UID789ABC': { name: 'Rahul',  balance: 300, pin: null, threshold: 50  },
+    '0423BFC2C12191': { name: 'Swayam', balance: 5000, pin: null, threshold: 100 },
   },
   sessions: {},   // uid → { pin } for PIN-verified sessions
   pendingOrder: null,  // current order waiting for NFC tap
