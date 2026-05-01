@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TapNFlo — Kiosk</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0f0e0c;--paper:#faf8f3;--paper2:#f2efe8;--paper3:#e8e4da;
+  --accent:#c8440e;--accent2:#e8a020;--accent-light:#fdf0e8;
+  --border:rgba(15,14,12,0.1);--border-md:rgba(15,14,12,0.18);
+  --shadow:0 2px 16px rgba(15,14,12,0.08);--shadow-lg:0 8px 40px rgba(15,14,12,0.14);
+  --r:12px;--r-sm:7px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;overflow-x:hidden}
+.header{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--paper);position:sticky;top:0;z-index:10}
+.logo{font-family:'DM Serif Display',serif;font-size:22px;letter-spacing:-0.3px}
+.logo span{color:var(--accent)}
+.header-right{display:flex;align-items:center;gap:12px}
+.ws-badge{display:flex;align-items:center;gap:5px;font-size:11px;color:#aaa;padding:4px 10px;background:var(--paper2);border-radius:99px;border:1px solid var(--border)}
+.ws-dot{width:7px;height:7px;border-radius:50%;background:#aaa}
+.ws-dot.ok{background:#1e6b30}
+.ws-dot.err{background:#a81c1c}
+.cart-btn{display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--paper);border:none;border-radius:var(--r-sm);padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity .15s}
+.cart-btn:hover{opacity:.85}
+.cart-count{background:var(--accent);color:#fff;width:18px;height:18px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.layout{display:flex;min-height:calc(100vh - 57px)}
+.sidebar{width:200px;flex-shrink:0;padding:1.5rem 1rem;border-right:1px solid var(--border);position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto}
+.sidebar h3{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#aaa;margin-bottom:12px}
+.cat-btn{width:100%;text-align:left;background:none;border:none;padding:8px 10px;border-radius:var(--r-sm);font-size:13px;font-family:'DM Sans',sans-serif;color:#6b6a62;cursor:pointer;transition:background .12s,color .12s;margin-bottom:2px}
+.cat-btn:hover{background:var(--paper2);color:var(--ink)}
+.cat-btn.active{background:var(--accent-light);color:var(--accent);font-weight:600}
+.main{flex:1;padding:2rem;max-width:900px}
+.section-title{font-family:'DM Serif Display',serif;font-size:26px;letter-spacing:-0.5px;margin-bottom:4px}
+.section-sub{font-size:13px;color:#888;margin-bottom:1.5rem}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:2.5rem}
+.product-card{background:var(--paper);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .12s;position:relative}
+.product-card:hover{border-color:var(--border-md);box-shadow:var(--shadow);transform:translateY(-2px)}
+.product-card.in-cart{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.product-emoji{background:var(--paper2);height:100px;display:flex;align-items:center;justify-content:center;font-size:42px}
+.product-info{padding:10px 12px 12px}
+.product-name{font-size:13px;font-weight:600;margin-bottom:2px}
+.product-desc{font-size:11px;color:#888;margin-bottom:8px;line-height:1.4}
+.product-footer{display:flex;align-items:center;justify-content:space-between}
+.product-price{font-size:14px;font-weight:700}
+.product-price span{font-size:10px;font-weight:400;color:#aaa}
+.add-btn{background:var(--ink);color:var(--paper);border:none;border-radius:5px;width:26px;height:26px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s,transform .08s;font-family:'DM Sans',sans-serif}
+.add-btn:hover{background:var(--accent)}
+.add-btn:active{transform:scale(.9)}
+.qty-badge{position:absolute;top:8px;right:8px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
+.qty-badge.show{opacity:1}
+/* Cart */
+.cart-panel{position:fixed;inset:0;z-index:50;display:flex;justify-content:flex-end;pointer-events:none}
+.cart-overlay{position:absolute;inset:0;background:rgba(15,14,12,.45);opacity:0;transition:opacity .25s}
+.cart-drawer{position:relative;width:380px;max-width:100vw;background:var(--paper);height:100%;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);box-shadow:var(--shadow-lg)}
+.cart-panel.open .cart-overlay{opacity:1;pointer-events:all}
+.cart-panel.open .cart-drawer{transform:translateX(0)}
+.cart-panel.open{pointer-events:all}
+.cart-header{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border)}
+.cart-header h2{font-family:'DM Serif Display',serif;font-size:20px}
+.close-btn{background:none;border:none;font-size:18px;cursor:pointer;color:#888;padding:4px;line-height:1}
+.close-btn:hover{color:var(--ink)}
+.cart-items{flex:1;overflow-y:auto;padding:1rem 1.5rem}
+.cart-empty{text-align:center;padding:3rem 1rem;color:#aaa;font-size:14px}
+.cart-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.cart-item-emoji{font-size:22px;width:36px;text-align:center;flex-shrink:0}
+.cart-item-info{flex:1}
+.cart-item-name{font-size:13px;font-weight:600}
+.cart-item-price{font-size:12px;color:#888;margin-top:1px}
+.cart-item-qty{display:flex;align-items:center;gap:6px}
+.qty-btn{width:24px;height:24px;border-radius:4px;background:var(--paper2);border:1px solid var(--border-md);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;transition:background .1s}
+.qty-btn:hover{background:var(--paper3)}
+.qty-num{font-size:13px;font-weight:600;min-width:16px;text-align:center}
+.cart-footer{padding:1.25rem 1.5rem;border-top:1px solid var(--border);background:var(--paper)}
+.cart-total{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.cart-total-label{font-size:13px;color:#888}
+.cart-total-val{font-family:'DM Serif Display',serif;font-size:26px}
+.cart-total-val span{font-size:13px;font-family:'DM Sans',sans-serif;font-weight:400;color:#888}
+.checkout-btn{width:100%;padding:14px;background:var(--ink);color:var(--paper);border:none;border-radius:var(--r-sm);font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.checkout-btn:hover{opacity:.85}
+.checkout-btn:disabled{opacity:.4;cursor:not-allowed}
+/* Payment modal */
+.modal-wrap{position:fixed;inset:0;z-index:100;background:rgba(15,14,12,.6);display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-wrap.open{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--paper);border-radius:16px;width:100%;max-width:360px;overflow:hidden;box-shadow:var(--shadow-lg)}
+.modal-top{background:var(--ink);color:var(--paper);padding:2rem 2rem 1.5rem;text-align:center}
+.modal-top h2{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:4px}
+.modal-top p{font-size:13px;opacity:.6}
+.nfc-ring{width:80px;height:80px;border-radius:50%;border:3px solid rgba(255,255,255,.2);margin:1.25rem auto 0;display:flex;align-items:center;justify-content:center;font-size:32px;position:relative}
+.nfc-ring::before,.nfc-ring::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:1.5px solid rgba(255,255,255,.15);animation:ripple 2s ease-in-out infinite}
+.nfc-ring::after{animation-delay:.6s}
+@keyframes ripple{0%{transform:scale(1);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.modal-body{padding:1.5rem 2rem 2rem}
+.order-summary{margin-bottom:1.25rem}
+.order-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:#666}
+.order-row.total{border-top:1px solid var(--border);margin-top:6px;padding-top:10px;font-weight:700;font-size:15px;color:var(--ink)}
+.modal-status{text-align:center;padding:14px;border-radius:var(--r-sm);font-size:13px;font-weight:600;margin-bottom:12px}
+.modal-status.waiting{background:var(--paper2);color:#888}
+.modal-status.success{background:#e8f5e9;color:#1e6b30;border:1px solid #9fd4ae}
+.modal-status.fail{background:#fceaea;color:#a81c1c;border:1px solid #f0b0b0}
+.modal-status.pin{background:#e6f0fb;color:#1560a8;border:1px solid #aecfef}
+/* PIN pad */
+.pin-section{display:none}
+.pin-section.show{display:block}
+.pin-dots{display:flex;justify-content:center;gap:12px;margin:12px 0 16px}
+.pin-dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--border-md);background:transparent;transition:background .12s,border-color .12s}
+.pin-dot.filled{background:var(--ink);border-color:var(--ink)}
+.pin-dot.error{background:#a81c1c;border-color:#a81c1c}
+.pin-dot.success{background:#1e6b30;border-color:#1e6b30}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pin-key{height:50px;background:var(--paper2);border:1px solid var(--border-md);border-radius:var(--r-sm);font-size:18px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--ink);transition:background .08s,transform .07s;display:flex;align-items:center;justify-content:center}
+.pin-key:hover{background:var(--paper3)}
+.pin-key:active{transform:scale(.94)}
+.pin-key.del{font-size:14px;color:#888}
+.pin-error{text-align:center;font-size:11px;color:#a81c1c;min-height:16px;margin-top:4px}
+.modal-cancel{width:100%;background:none;border:1px solid var(--border-md);border-radius:var(--r-sm);padding:10px;font-size:13px;color:#888;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:8px;transition:background .1s}
+.modal-cancel:hover{background:var(--paper2);color:var(--ink)}
+/* Server config */
+.server-bar{background:var(--paper2);border-bottom:1px solid var(--border);padding:6px 2rem;display:flex;align-items:center;gap:12px;font-size:11px;color:#888}
+.server-bar input{background:var(--paper);border:1px solid var(--border-md);border-radius:4px;padding:3px 8px;font-size:11px;font-family:'DM Sans',sans-serif;color:var(--ink);width:160px;outline:none}
+.server-bar button{background:var(--ink);color:var(--paper);border:none;border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">Tap<span>N</span>Flo <span style="font-family:'DM Sans',sans-serif;font-size:12px;color:#aaa;font-weight:400;margin-left:4px">Kiosk</span></div>
+  <div class="header-right">
+    <span id="timeDisplay" style="font-size:12px;color:#aaa"></span>
+    <div class="ws-badge">
+      <div class="ws-dot err" id="wsDot"></div>
+      <span id="wsLabel">disconnected</span>
+    </div>
+    <button class="cart-btn" onclick="openCart()">
+      Order
+      <span class="cart-count" id="cartCount">0</span>
+      <span id="cartTotalHeader" style="font-size:11px;opacity:.7">· 0 pts</span>
+    </button>
+  </div>
+</header>
+
+<!-- Server config bar -->
+<div class="server-bar">
+  <span>Server:</span>
+  <input id="serverInput" value="192.168.1.100:3000" placeholder="IP:port"/>
+  <button onclick="reconnect()">Connect</button>
+  <span id="serverHint" style="color:#aaa">Enter your laptop's local IP</span>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <h3>Menu</h3>
+    <button class="cat-btn active" onclick="filterCat('all',this)">All items</button>
+    <button class="cat-btn" onclick="filterCat('hot',this)">Hot drinks</button>
+    <button class="cat-btn" onclick="filterCat('cold',this)">Cold drinks</button>
+    <button class="cat-btn" onclick="filterCat('snack',this)">Snacks</button>
+    <button class="cat-btn" onclick="filterCat('meal',this)">Meals</button>
+    <button class="cat-btn" onclick="filterCat('dessert',this)">Desserts</button>
+  </aside>
+  <main class="main">
+    <div class="section-title" id="greeting">Good afternoon</div>
+    <div class="section-sub">Select items to build your order</div>
+    <div class="product-grid" id="productGrid"></div>
+  </main>
+</div>
+
+<!-- Cart drawer -->
+<div class="cart-panel" id="cartPanel">
+  <div class="cart-overlay" onclick="closeCart()"></div>
+  <div class="cart-drawer">
+    <div class="cart-header">
+      <h2>Your order</h2>
+      <button class="close-btn" onclick="closeCart()">✕</button>
+    </div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-footer">
+      <div class="cart-total">
+        <span class="cart-total-label">Total</span>
+        <span class="cart-total-val"><span id="totalPts">0</span> <span>pts</span></span>
+      </div>
+      <button class="checkout-btn" id="checkoutBtn" onclick="startCheckout()" disabled>⬡ Tap to pay</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payment modal -->
+<div class="modal-wrap" id="payModal">
+  <div class="modal">
+    <div class="modal-top">
+      <div class="nfc-ring" id="nfcRing">⬡</div>
+      <h2 style="margin-top:1rem" id="modalTitle">Tap your card</h2>
+      <p id="modalSub">Hold your NFC card near the Android reader</p>
+    </div>
+    <div class="modal-body">
+      <div class="order-summary" id="orderSummary"></div>
+      <div class="modal-status waiting" id="modalStatus">Waiting for tap…</div>
+      <div class="pin-section" id="pinSection">
+        <div class="pin-dots" id="modalPinDots">
+          <div class="pin-dot"></div><div class="pin-dot"></div>
+          <div class="pin-dot"></div><div class="pin-dot"></div>
+        </div>
+        <div class="pin-grid" id="modalPinGrid"></div>
+        <div class="pin-error" id="modalPinError"></div>
+      </div>
+      <button class="modal-cancel" id="modalCancelBtn" onclick="cancelPayment()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Products ──
+const PRODUCTS=[
+  {id:'p1',name:'Masala Chai',desc:'Spiced milk tea',pts:30,emoji:'☕',cat:'hot'},
+  {id:'p2',name:'Filter Coffee',desc:'South Indian decoction',pts:35,emoji:'🫖',cat:'hot'},
+  {id:'p3',name:'Green Tea',desc:'Darjeeling first flush',pts:25,emoji:'🍵',cat:'hot'},
+  {id:'p4',name:'Hot Chocolate',desc:'Rich Belgian cocoa',pts:45,emoji:'🧉',cat:'hot'},
+  {id:'p5',name:'Cold Coffee',desc:'Iced, blended',pts:50,emoji:'🥤',cat:'cold'},
+  {id:'p6',name:'Mango Lassi',desc:'Thick, chilled',pts:55,emoji:'🥭',cat:'cold'},
+  {id:'p7',name:'Fresh Lime Soda',desc:'Salted or sweet',pts:30,emoji:'🍋',cat:'cold'},
+  {id:'p8',name:'Iced Tea',desc:'Lemon infused',pts:35,emoji:'🧊',cat:'cold'},
+  {id:'p9',name:'Samosa (2 pcs)',desc:'Crispy, potato filling',pts:40,emoji:'🥟',cat:'snack'},
+  {id:'p10',name:'Veg Sandwich',desc:'Grilled, with chutney',pts:60,emoji:'🥪',cat:'snack'},
+  {id:'p11',name:'Banana Chips',desc:'Kerala style',pts:25,emoji:'🍌',cat:'snack'},
+  {id:'p12',name:'Poha',desc:'Flattened rice',pts:45,emoji:'🍚',cat:'meal'},
+  {id:'p13',name:'Idli Sambhar',desc:'Steamed rice cakes',pts:55,emoji:'🍛',cat:'meal'},
+  {id:'p14',name:'Rajma Rice',desc:'Kidney beans curry',pts:80,emoji:'🍲',cat:'meal'},
+  {id:'p15',name:'Paneer Roll',desc:'Spiced paneer wrap',pts:75,emoji:'🌯',cat:'meal'},
+  {id:'p16',name:'Gulab Jamun',desc:'Soaked in rose syrup',pts:35,emoji:'🍮',cat:'dessert'},
+  {id:'p17',name:'Kulfi',desc:'Pistachio & cardamom',pts:40,emoji:'🍦',cat:'dessert'},
+  {id:'p18',name:'Rasgulla',desc:'Cottage cheese in syrup',pts:35,emoji:'🥣',cat:'dessert'},
+];
+
+// ── State ──
+let cart={}, currentCat='all', ws=null, pendingUID=null, pinCurrent='';
+
+function cartTotal(){return Object.entries(cart).reduce((s,[id,q])=>{const p=PRODUCTS.find(x=>x.id===id);return s+(p?p.pts*q:0)},0)}
+function cartCount(){return Object.values(cart).reduce((s,q)=>s+q,0)}
+
+// ── WebSocket ──
+function serverHost(){return document.getElementById('serverInput').value.trim()||'localhost:3000'}
+function reconnect(){connectWS()}
+
+function connectWS(){
+  if(ws){ws.close();ws=null}
+  const host=serverHost();
+  try{
+    ws=new WebSocket(`ws://${host}?role=kiosk`);
+    ws.onopen=()=>{setWS(true,host)};
+    ws.onmessage=e=>handleServerMsg(JSON.parse(e.data));
+    ws.onclose=()=>{setWS(false);setTimeout(connectWS,4000)};
+    ws.onerror=()=>setWS(false);
+  }catch(e){setWS(false)}
+}
+
+function setWS(ok,host=''){
+  document.getElementById('wsDot').className='ws-dot'+(ok?' ok':' err');
+  document.getElementById('wsLabel').textContent=ok?host:'disconnected';
+  document.getElementById('serverHint').textContent=ok?'Connected ✓':'Cannot reach server — check IP';
+}
+
+function sendWS(obj){
+  if(ws&&ws.readyState===1)ws.send(JSON.stringify(obj));
+}
+
+// ── Server messages ──
+function handleServerMsg(msg){
+  if(msg.type==='pin_required'){
+    pendingUID=msg.uid;
+    openPinPad(msg.name,msg.amount,msg.balance);
+  }
+  if(msg.type==='pin_rejected'){
+    pinCurrent='';updatePinDots('','error');
+    document.getElementById('modalPinError').textContent='Incorrect PIN. Try again.';
+    setTimeout(()=>{pinCurrent='';updatePinDots('');document.getElementById('modalPinError').textContent=''},700);
+  }
+  if(msg.type==='payment_result'){
+    handlePaymentResult(msg);
+  }
+}
+
+// ── Cart ──
+function setQty(id,delta){
+  cart[id]=(cart[id]||0)+delta;
+  if(cart[id]<=0)delete cart[id];
+  renderCart();renderGrid();updateHeader();
+}
+function updateHeader(){
+  document.getElementById('cartCount').textContent=cartCount();
+  document.getElementById('cartTotalHeader').textContent=`· ${cartTotal()} pts`;
+  document.getElementById('checkoutBtn').disabled=cartCount()===0;
+  document.getElementById('totalPts').textContent=cartTotal();
+}
+
+// ── Grid ──
+function renderGrid(){
+  const grid=document.getElementById('productGrid');
+  const items=currentCat==='all'?PRODUCTS:PRODUCTS.filter(p=>p.cat===currentCat);
+  grid.innerHTML='';
+  items.forEach(p=>{
+    const qty=cart[p.id]||0;
+    const card=document.createElement('div');
+    card.className='product-card'+(qty>0?' in-cart':'');
+    card.innerHTML=`<div class="product-emoji">${p.emoji}</div><div class="product-info"><div class="product-name">${p.name}</div><div class="product-desc">${p.desc}</div><div class="product-footer"><span class="product-price">${p.pts} <span>pts</span></span><button class="add-btn" onclick="setQty('${p.id}',1)">+</button></div></div><div class="qty-badge ${qty>0?'show':''}">${qty}</div>`;
+    grid.appendChild(card);
+  });
+}
+function filterCat(cat,btn){
+  currentCat=cat;
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
+
+// ── Cart drawer ──
+function openCart(){document.getElementById('cartPanel').classList.add('open')}
+function closeCart(){document.getElementById('cartPanel').classList.remove('open')}
+function renderCart(){
+  const el=document.getElementById('cartItems');
+  const entries=Object.entries(cart);
+  if(!entries.length){el.innerHTML='<div class="cart-empty">Nothing here yet.<br>Add items from the menu.</div>';return}
+  el.innerHTML='';
+  entries.forEach(([id,qty])=>{
+    const p=PRODUCTS.find(x=>x.id===id);if(!p)return;
+    const div=document.createElement('div');div.className='cart-item';
+    div.innerHTML=`<div class="cart-item-emoji">${p.emoji}</div><div class="cart-item-info"><div class="cart-item-name">${p.name}</div><div class="cart-item-price">${p.pts} × ${qty} = ${p.pts*qty} pts</div></div><div class="cart-item-qty"><button class="qty-btn" onclick="setQty('${id}',-1)">−</button><span class="qty-num">${qty}</span><button class="qty-btn" onclick="setQty('${id}',1)">+</button></div>`;
+    el.appendChild(div);
+  });
+}
+
+// ── Checkout ──
+async function startCheckout(){
+  closeCart();
+  // POST order to server
+  const items=Object.entries(cart).map(([id,qty])=>{
+    const p=PRODUCTS.find(x=>x.id===id);
+    return{id,name:p.name,qty,pts:p.pts,total:p.pts*qty};
+  });
+  const amount=cartTotal();
+  try{
+    const host=serverHost();
+    const res=await fetch(`http://${host}/api/order`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({items,amount})
+    });
+    if(!res.ok)throw new Error('Server error');
+  }catch(e){
+    alert('Could not reach server. Is it running?');return;
+  }
+  renderOrderSummary();
+  setModalStatus('waiting','Waiting for tap on Android reader…');
+  document.getElementById('pinSection').classList.remove('show');
+  document.getElementById('nfcRing').textContent='⬡';
+  document.getElementById('nfcRing').style.background='';
+  document.getElementById('modalTitle').textContent='Tap your card';
+  document.getElementById('modalSub').textContent='Hold NFC card to the Android reader';
+  document.getElementById('modalCancelBtn').textContent='Cancel';
+  document.getElementById('payModal').classList.add('open');
+}
+
+function renderOrderSummary(){
+  let html='';
+  Object.entries(cart).forEach(([id,qty])=>{
+    const p=PRODUCTS.find(x=>x.id===id);if(!p)return;
+    html+=`<div class="order-row"><span>${p.emoji} ${p.name} ×${qty}</span><span>${p.pts*qty} pts</span></div>`;
+  });
+  html+=`<div class="order-row total"><span>Total</span><span>${cartTotal()} pts</span></div>`;
+  document.getElementById('orderSummary').innerHTML=html;
+}
+
+function setModalStatus(type,msg){
+  const el=document.getElementById('modalStatus');
+  el.className=`modal-status ${type}`;el.textContent=msg;
+}
+
+function cancelPayment(){
+  sendWS({type:'cancel_order'});
+  document.getElementById('payModal').classList.remove('open');
+  document.getElementById('pinSection').classList.remove('show');
+  pendingUID=null;pinCurrent='';
+}
+
+// ── PIN pad (shown when server requests it) ──
+function openPinPad(name,amount,balance){
+  document.getElementById('modalTitle').textContent='Enter PIN';
+  document.getElementById('modalSub').textContent=`${amount} pts requires PIN — ${name}`;
+  setModalStatus('pin',`Amount ${amount} pts — balance ${balance} pts`);
+  pinCurrent='';updatePinDots('');
+  document.getElementById('modalPinError').textContent='';
+  document.getElementById('pinSection').classList.add('show');
+  buildPinPad();
+}
+
+function buildPinPad(){
+  const grid=document.getElementById('modalPinGrid');grid.innerHTML='';
+  const onDigit=n=>{
+    if(pinCurrent.length>=4)return;
+    pinCurrent+=n;updatePinDots(pinCurrent);
+    if(pinCurrent.length===4)submitPin();
+  };
+  const onDel=()=>{pinCurrent=pinCurrent.slice(0,-1);updatePinDots(pinCurrent);document.getElementById('modalPinError').textContent=''};
+  ['1','2','3','4','5','6','7','8','9'].forEach(n=>{
+    const b=document.createElement('button');b.className='pin-key';b.textContent=n;
+    b.addEventListener('click',()=>onDigit(n));grid.appendChild(b);
+  });
+  const blank=document.createElement('button');blank.className='pin-key';blank.style.visibility='hidden';
+  const zero=document.createElement('button');zero.className='pin-key';zero.textContent='0';zero.addEventListener('click',()=>onDigit('0'));
+  const del=document.createElement('button');del.className='pin-key del';del.textContent='⌫';del.addEventListener('click',onDel);
+  grid.appendChild(blank);grid.appendChild(zero);grid.appendChild(del);
+}
+
+function updatePinDots(cur,state='normal'){
+  document.getElementById('modalPinDots').querySelectorAll('.pin-dot').forEach((d,i)=>{
+    d.classList.remove('filled','error','success');
+    if(i<cur.length)d.classList.add(state==='error'?'error':state==='success'?'success':'filled');
+  });
+}
+
+function submitPin(){
+  sendWS({type:'pin_confirm',uid:pendingUID,pin:pinCurrent});
+}
+
+// ── Payment result (from server via WS) ──
+function handlePaymentResult(msg){
+  if(msg.success){
+    document.getElementById('pinSection').classList.remove('show');
+    document.getElementById('nfcRing').textContent='✓';
+    document.getElementById('nfcRing').style.background='rgba(30,107,48,.2)';
+    document.getElementById('modalTitle').textContent='Payment successful';
+    document.getElementById('modalSub').textContent=`${msg.amount} pts · Balance: ${msg.balanceAfter} pts`;
+    setModalStatus('success',`✓ Paid ${msg.amount} pts — ${msg.name}`);
+    document.getElementById('modalCancelBtn').textContent='Done';
+    cart={};renderGrid();updateHeader();
+  }else{
+    document.getElementById('pinSection').classList.remove('show');
+    document.getElementById('nfcRing').textContent='✕';
+    document.getElementById('nfcRing').style.background='rgba(168,28,28,.2)';
+    document.getElementById('modalTitle').textContent='Payment failed';
+    document.getElementById('modalSub').textContent=msg.reason==='insufficient_balance'?'Insufficient balance':'Payment declined';
+    setModalStatus('fail',`✗ ${msg.reason}`);
+    document.getElementById('modalCancelBtn').textContent='Close';
+  }
+}
+
+// ── Clock ──
+function updateTime(){const n=new Date();document.getElementById('timeDisplay').textContent=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+setInterval(updateTime,1000);updateTime();
+
+// ── Init ──
+const h=new Date().getHours();
+document.getElementById('greeting').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+renderGrid();updateHeader();
+renderCart();
+connectWS();
+</script>
+</body>
+</html>

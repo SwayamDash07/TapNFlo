@@ -1,0 +1,26 @@
+[
+    {
+        "merged": "com.tapnflo.app-merged_res-31:/layout_activity_main.xml.flat",
+        "source": "com.tapnflo.app-main-33:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.tapnflo.app-merged_res-31:/drawable_nfc_ring_mid.xml.flat",
+        "source": "com.tapnflo.app-main-33:/drawable/nfc_ring_mid.xml"
+    },
+    {
+        "merged": "com.tapnflo.app-merged_res-31:/drawable_card_bg.xml.flat",
+        "source": "com.tapnflo.app-main-33:/drawable/card_bg.xml"
+    },
+    {
+        "merged": "com.tapnflo.app-merged_res-31:/drawable_nfc_ring_outer.xml.flat",
+        "source": "com.tapnflo.app-main-33:/drawable/nfc_ring_outer.xml"
+    },
+    {
+        "merged": "com.tapnflo.app-merged_res-31:/drawable_dot_red.xml.flat",
+        "source": "com.tapnflo.app-main-33:/drawable/dot_red.xml"
+    },
+    {
+        "merged": "com.tapnflo.app-merged_res-31:/drawable_dot_green.xml.flat",
+        "source": "com.tapnflo.app-main-33:/drawable/dot_green.xml"
+    }
+]

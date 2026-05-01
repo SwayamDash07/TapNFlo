@@ -1,0 +1,23 @@
+R_DEF: Internal format may change without notice
+local
+color accent
+color bg
+color card_bg
+color ink
+color status_error
+color status_idle
+color status_success
+color status_warning
+color text_faint
+color text_muted
+drawable card_bg
+drawable dot_green
+drawable dot_red
+drawable nfc_ring_mid
+drawable nfc_ring_outer
+id tvInstruction
+id tvOrderInfo
+id tvServerStatus
+id tvStatus
+id viewStatusDot
+layout activity_main

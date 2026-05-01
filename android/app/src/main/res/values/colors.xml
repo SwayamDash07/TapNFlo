@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Background and surfaces -->
+    <color name="bg">#FAF8F3</color>
+    <color name="ink">#0F0E0C</color>
+    <color name="accent">#C8440E</color>
+
+    <!-- Text colours -->
+    <color name="text_muted">#6A6A62</color>
+    <color name="text_faint">#AAAAAA</color>
+
+    <!-- Status colours -->
+    <color name="status_idle">#888780</color>
+    <color name="status_success">#1E6B30</color>
+    <color name="status_warning">#7A4800</color>
+    <color name="status_error">#A81C1C</color>
+
+    <!-- Card background -->
+    <color name="card_bg">#F2EFE8</color>
+</resources>

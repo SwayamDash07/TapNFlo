@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TapNFlo — Wallet</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --ink:#0f0e0c;
+  --paper:#faf8f3;
+  --paper2:#f2efe8;
+  --paper3:#e8e4da;
+  --accent:#c8440e;
+  --accent-light:#fdf0e8;
+  --blue:#1560a8;
+  --blue-bg:#e6f0fb;
+  --blue-border:#aecfef;
+  --green:#1e6b30;
+  --green-bg:#e8f5e9;
+  --green-border:#9fd4ae;
+  --red:#a81c1c;
+  --red-bg:#fceaea;
+  --red-border:#f0b0b0;
+  --amber:#7a4800;
+  --amber-bg:#fff4e0;
+  --amber-border:#f5c96a;
+  --border:rgba(15,14,12,0.09);
+  --border-md:rgba(15,14,12,0.16);
+  --shadow:0 2px 14px rgba(15,14,12,0.07);
+  --r:14px;
+  --r-sm:8px;
+}
+
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--paper2);
+  color:var(--ink);
+  min-height:100vh;
+}
+
+/* ── Screens ── */
+.screen{display:none;min-height:100vh}
+.screen.active{display:block}
+
+/* ══════════════════════════
+   SETUP / LOGIN SCREENS
+══════════════════════════ */
+.auth-body{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:1.5rem;background:var(--paper2);
+}
+.auth-card{
+  background:var(--paper);border:1px solid var(--border);
+  border-radius:var(--r);padding:2.5rem 2rem;
+  width:100%;max-width:340px;
+  box-shadow:var(--shadow);
+}
+.auth-logo{
+  font-family:'DM Serif Display',serif;font-size:28px;
+  text-align:center;margin-bottom:4px;
+}
+.auth-logo span{color:var(--accent)}
+.auth-tagline{text-align:center;font-size:12px;color:#aaa;margin-bottom:2rem}
+.setup-steps{display:flex;justify-content:center;gap:5px;margin-bottom:1.75rem}
+.setup-step{width:26px;height:3px;border-radius:2px;background:var(--border-md)}
+.setup-step.done{background:var(--ink)}
+.setup-step.active{background:var(--accent)}
+
+.pin-title{font-size:15px;font-weight:600;text-align:center;margin-bottom:4px}
+.pin-sub{font-size:12px;color:#aaa;text-align:center;margin-bottom:1.5rem}
+.pin-dots{display:flex;justify-content:center;gap:13px;margin-bottom:1.75rem}
+.pin-dot{
+  width:13px;height:13px;border-radius:50%;
+  border:2px solid var(--border-md);background:transparent;
+  transition:background .12s,border-color .12s;
+}
+.pin-dot.filled{background:var(--ink);border-color:var(--ink)}
+.pin-dot.error{background:var(--red);border-color:var(--red)}
+.pin-dot.success{background:var(--green);border-color:var(--green)}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pin-key{
+  height:54px;background:var(--paper2);
+  border:1px solid var(--border-md);border-radius:var(--r-sm);
+  font-size:19px;font-weight:500;cursor:pointer;
+  font-family:'DM Sans',sans-serif;color:var(--ink);
+  transition:background .08s,transform .07s;
+  display:flex;align-items:center;justify-content:center;
+}
+.pin-key:hover{background:var(--paper3)}
+.pin-key:active{transform:scale(.93)}
+.pin-key.del{font-size:14px;color:#999}
+.pin-error{text-align:center;font-size:11px;color:var(--red);min-height:16px;margin-top:8px}
+.auth-link{text-align:center;font-size:11px;color:#aaa;margin-top:14px;cursor:pointer}
+.auth-link:hover{color:#888}
+
+/* ══════════════════════════
+   MAIN APP
+══════════════════════════ */
+.app-wrap{max-width:420px;margin:0 auto;padding:0 0 6rem}
+
+/* Top card */
+.balance-card{
+  background:var(--ink);color:var(--paper);
+  padding:2rem 1.75rem 1.75rem;
+  position:relative;overflow:hidden;
+}
+.balance-card::before{
+  content:'';position:absolute;
+  top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;
+  background:rgba(255,255,255,.03);pointer-events:none;
+}
+.bc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem}
+.bc-logo{font-family:'DM Serif Display',serif;font-size:18px;opacity:.9}
+.bc-logo span{color:var(--accent)}
+.bc-actions{display:flex;gap:8px}
+.bc-btn{
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+  border-radius:5px;padding:5px 10px;
+  font-size:11px;color:rgba(255,255,255,.7);cursor:pointer;
+  font-family:'DM Sans',sans-serif;transition:background .1s;
+}
+.bc-btn:hover{background:rgba(255,255,255,.15);color:#fff}
+.bc-name{font-size:13px;opacity:.5;margin-bottom:4px}
+.bc-balance{font-family:'DM Serif Display',serif;font-size:48px;letter-spacing:-2px;line-height:1}
+.bc-balance span{font-size:16px;font-family:'DM Sans',sans-serif;font-weight:300;opacity:.6;letter-spacing:0}
+.bc-uid{font-size:10px;opacity:.3;font-family:monospace;margin-top:8px}
+
+/* Nav tabs */
+.nav-tabs{
+  display:flex;background:var(--paper);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:5;
+}
+.nav-tab{
+  flex:1;padding:12px 8px;
+  background:none;border:none;
+  font-size:12px;font-weight:500;color:#aaa;
+  cursor:pointer;font-family:'DM Sans',sans-serif;
+  border-bottom:2px solid transparent;transition:color .15s,border-color .15s;
+}
+.nav-tab.active{color:var(--ink);border-bottom-color:var(--ink)}
+.tab-pane{display:none;padding:1.25rem}
+.tab-pane.active{display:block}
+
+/* Tab: Balance */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.stat-card{
+  background:var(--paper);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:14px;box-shadow:var(--shadow);
+}
+.stat-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#aaa;margin-bottom:4px}
+.stat-value{font-family:'DM Serif Display',serif;font-size:22px;letter-spacing:-0.5px}
+.stat-sub{font-size:11px;color:#aaa;margin-top:2px}
+
+/* Tab: History */
+.tx-list{display:flex;flex-direction:column;gap:6px}
+.tx-item{
+  background:var(--paper);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:11px 13px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:var(--shadow);
+}
+.tx-left{display:flex;flex-direction:column;gap:2px}
+.tx-label{font-size:13px;font-weight:600}
+.tx-meta{font-size:10px;color:#aaa;font-family:monospace}
+.tx-badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.tx-badge.s{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.tx-badge.f{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.tx-badge.d{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+.tx-badge.pin{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+.tx-empty{text-align:center;color:#aaa;font-size:13px;padding:2.5rem 0}
+.log-clear{font-size:11px;color:#aaa;cursor:pointer;text-align:right;margin-bottom:8px}
+.log-clear:hover{color:#888}
+
+/* Tab: Top-up */
+.topup-section{margin-bottom:1.5rem}
+.topup-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#aaa;margin-bottom:10px}
+.topup-row{display:flex;gap:8px;margin-bottom:10px}
+.topup-row input[type=number]{
+  flex:1;padding:10px 12px;
+  border:1px solid var(--border-md);border-radius:var(--r-sm);
+  background:var(--paper);color:var(--ink);
+  font-size:15px;font-family:'DM Sans',sans-serif;outline:none;
+  transition:border-color .15s;
+}
+.topup-row input:focus{border-color:var(--ink)}
+.topup-row input::-webkit-inner-spin-button{opacity:.4}
+.topup-btn{
+  padding:10px 18px;background:var(--ink);color:var(--paper);
+  border:none;border-radius:var(--r-sm);
+  font-size:13px;font-weight:600;cursor:pointer;
+  font-family:'DM Sans',sans-serif;white-space:nowrap;
+  transition:opacity .1s;
+}
+.topup-btn:hover{opacity:.82}
+.quick-row{display:flex;gap:7px;flex-wrap:wrap}
+.quick{
+  background:var(--paper);border:1px solid var(--border-md);
+  border-radius:99px;padding:5px 14px;
+  font-size:12px;cursor:pointer;color:#666;
+  transition:background .1s,border-color .1s;
+}
+.quick:hover{background:var(--paper3);color:var(--ink)}
+.topup-log{font-size:11px;color:var(--green);font-family:monospace;min-height:16px;margin-top:10px}
+
+.dev-section{
+  background:var(--amber-bg);border:1px dashed var(--amber-border);
+  border-radius:var(--r-sm);padding:1rem;margin-top:1rem;
+}
+.dev-badge{
+  display:inline-block;background:var(--amber-bg);color:var(--amber);
+  border:1px solid var(--amber-border);font-size:9px;font-weight:800;
+  letter-spacing:.07em;padding:2px 6px;border-radius:4px;margin-bottom:10px;
+}
+.dev-actions-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.dev-action{
+  background:var(--paper);border:1px solid var(--amber-border);
+  border-radius:99px;padding:4px 11px;
+  font-size:11px;cursor:pointer;color:var(--amber);
+  transition:background .1s;
+}
+.dev-action:hover{background:var(--amber-border)}
+
+/* Tab: Profile */
+.profile-section{margin-bottom:1.25rem}
+.profile-card{
+  background:var(--paper);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.25rem;box-shadow:var(--shadow);
+  margin-bottom:10px;
+}
+.prow{display:flex;align-items:center;gap:14px;margin-bottom:1rem}
+.avatar{
+  width:52px;height:52px;border-radius:50%;
+  background:var(--accent-light);border:1px solid rgba(200,68,14,.2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'DM Serif Display',serif;font-size:18px;color:var(--accent);flex-shrink:0;
+}
+.prow-info h3{font-size:16px;font-weight:600;margin-bottom:2px}
+.prow-info p{font-size:11px;color:#aaa;font-family:monospace}
+.setting-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 0;border-bottom:1px solid var(--border);
+}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:13px}
+.setting-sub{font-size:11px;color:#aaa;margin-top:1px}
+.setting-val{font-size:12px;color:#aaa}
+.setting-btn{
+  background:none;border:1px solid var(--border-md);
+  border-radius:5px;padding:5px 12px;
+  font-size:12px;cursor:pointer;color:#666;
+  font-family:'DM Sans',sans-serif;transition:background .1s;
+}
+.setting-btn:hover{background:var(--paper2);color:var(--ink)}
+.danger-btn{
+  width:100%;padding:11px;
+  background:none;border:1px solid var(--red-border);
+  border-radius:var(--r-sm);color:var(--red);
+  font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;
+  transition:background .1s;margin-top:8px;
+}
+.danger-btn:hover{background:var(--red-bg)}
+
+/* Change PIN modal */
+.modal-wrap{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(15,14,12,.55);
+  display:none;align-items:center;justify-content:center;padding:1rem;
+}
+.modal-wrap.open{display:flex;animation:fadeIn .15s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{
+  background:var(--paper);border-radius:var(--r);
+  padding:2rem 1.75rem;width:100%;max-width:300px;
+  box-shadow:0 8px 40px rgba(15,14,12,.18);
+}
+.modal-cancel-lnk{text-align:center;font-size:11px;color:#aaa;margin-top:12px;cursor:pointer}
+.modal-cancel-lnk:hover{color:#888}
+
+/* Threshold setting */
+.threshold-row{display:flex;align-items:center;gap:8px}
+.threshold-row input[type=number]{
+  width:80px;padding:6px 10px;
+  border:1px solid var(--border-md);border-radius:var(--r-sm);
+  background:var(--paper);color:var(--ink);
+  font-size:13px;font-family:'DM Sans',sans-serif;outline:none;
+}
+.threshold-row input:focus{border-color:var(--ink)}
+.threshold-save{
+  padding:6px 12px;background:var(--ink);color:var(--paper);
+  border:none;border-radius:var(--r-sm);
+  font-size:12px;font-weight:600;cursor:pointer;
+  font-family:'DM Sans',sans-serif;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ SCREEN: SETUP ═══ -->
+<div class="screen active" id="screenSetup">
+  <div class="auth-body">
+    <div class="auth-card">
+      <div class="auth-logo">Tap<span>N</span>Flo</div>
+      <div class="auth-tagline">Set up your wallet</div>
+      <div class="setup-steps">
+        <div class="setup-step active" id="s1"></div>
+        <div class="setup-step" id="s2"></div>
+      </div>
+      <div class="pin-title" id="setupTitle">Create your PIN</div>
+      <div class="pin-sub" id="setupSub">Choose a 4-digit PIN to secure your wallet</div>
+      <div class="pin-dots" id="setupDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="pin-grid" id="setupGrid"></div>
+      <div class="pin-error" id="setupError"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: LOGIN ═══ -->
+<div class="screen" id="screenLogin">
+  <div class="auth-body">
+    <div class="auth-card">
+      <div class="auth-logo">Tap<span>N</span>Flo</div>
+      <div class="auth-tagline">Enter your PIN</div>
+      <div class="pin-dots" id="loginDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="pin-grid" id="loginGrid"></div>
+      <div class="pin-error" id="loginError"></div>
+      <div class="auth-link" onclick="resetWallet()">Reset wallet</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: APP ═══ -->
+<div class="screen" id="screenApp">
+  <div class="app-wrap">
+
+    <!-- Balance card -->
+    <div class="balance-card">
+      <div class="bc-top">
+        <div class="bc-logo">Tap<span>N</span>Flo</div>
+        <div class="bc-actions">
+          <button class="bc-btn" onclick="switchTab('topup')">+ Top up</button>
+          <button class="bc-btn" onclick="lockApp()">Lock</button>
+        </div>
+      </div>
+      <div class="bc-name">Balance</div>
+      <div class="bc-balance"><span id="appBalance">500</span> <span>pts</span></div>
+      <div class="bc-uid" id="appUID">UID123</div>
+    </div>
+
+    <!-- Nav tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('overview')">Overview</button>
+      <button class="nav-tab" onclick="switchTab('history')">History</button>
+      <button class="nav-tab" onclick="switchTab('topup')">Top up</button>
+      <button class="nav-tab" onclick="switchTab('profile')">Profile</button>
+    </nav>
+
+    <!-- ── Tab: Overview ── -->
+    <div class="tab-pane active" id="tab-overview">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Balance</div>
+          <div class="stat-value" id="statBalance">500</div>
+          <div class="stat-sub">points</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Transactions</div>
+          <div class="stat-value" id="statTxCount">0</div>
+          <div class="stat-sub">total</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total spent</div>
+          <div class="stat-value" id="statSpent">0</div>
+          <div class="stat-sub">points</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">PIN threshold</div>
+          <div class="stat-value" id="statThreshold">100</div>
+          <div class="stat-sub">pts</div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#aaa;margin-top:8px">Recent transactions</div>
+      <div style="margin-top:8px" id="recentList"></div>
+    </div>
+
+    <!-- ── Tab: History ── -->
+    <div class="tab-pane" id="tab-history">
+      <div class="log-clear" onclick="clearLog()">Clear history</div>
+      <div class="tx-list" id="historyList"></div>
+    </div>
+
+    <!-- ── Tab: Top up ── -->
+    <div class="tab-pane" id="tab-topup">
+      <div class="topup-section">
+        <div class="topup-label">Add points</div>
+        <div class="topup-row">
+          <input type="number" id="topupInput" placeholder="Amount" min="1" value="100"/>
+          <button class="topup-btn" onclick="doTopup()">Add</button>
+        </div>
+        <div class="quick-row">
+          <div class="quick" onclick="quickTopup(50)">+50</div>
+          <div class="quick" onclick="quickTopup(100)">+100</div>
+          <div class="quick" onclick="quickTopup(250)">+250</div>
+          <div class="quick" onclick="quickTopup(500)">+500</div>
+        </div>
+        <div class="topup-log" id="topupLog"></div>
+      </div>
+      <div class="dev-section">
+        <div class="dev-badge">DEV</div>
+        <div style="font-size:11px;color:var(--amber);margin-bottom:8px">Developer overrides</div>
+        <div class="dev-actions-row">
+          <div class="dev-action" onclick="devSet(500)">Reset to 500</div>
+          <div class="dev-action" onclick="devSet(1000)">Set 1000</div>
+          <div class="dev-action" onclick="devSet(0)">Zero out</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Tab: Profile ── -->
+    <div class="tab-pane" id="tab-profile">
+      <div class="profile-card">
+        <div class="prow">
+          <div class="avatar" id="profileAvatar">SW</div>
+          <div class="prow-info">
+            <h3 id="profileName">Swayam</h3>
+            <p id="profileUID2">UID123</p>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Account name</div>
+            <div class="setting-sub" id="settingName">Swayam</div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Card UID</div>
+            <div class="setting-sub" id="settingUID">UID123</div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">PIN threshold</div>
+            <div class="setting-sub">Require PIN for transactions above this amount</div>
+          </div>
+          <div class="threshold-row">
+            <input type="number" id="thresholdInput" min="0" value="100"/>
+            <button class="threshold-save" onclick="saveThreshold()">Save</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Change PIN</div>
+            <div class="setting-sub">Update your 4-digit wallet PIN</div>
+          </div>
+          <button class="setting-btn" onclick="openChangePIN()">Change</button>
+        </div>
+      </div>
+      <button class="danger-btn" onclick="lockApp()">Lock wallet</button>
+      <button class="danger-btn" onclick="resetWallet()" style="margin-top:6px;color:#aaa;border-color:var(--border-md)">Reset wallet</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ MODAL: Change PIN ═══ -->
+<div class="modal-wrap" id="changePINModal">
+  <div class="modal">
+    <div class="pin-title" id="cpTitle">Change PIN</div>
+    <div class="pin-sub" id="cpSub">Enter your current PIN</div>
+    <div class="pin-dots" id="cpDots">
+      <div class="pin-dot"></div><div class="pin-dot"></div>
+      <div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="pin-grid" id="cpGrid"></div>
+    <div class="pin-error" id="cpError"></div>
+    <div class="modal-cancel-lnk" onclick="closeChangePIN()">Cancel</div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════
+//  STORE
+// ════════════════════════════════════
+const STORE_KEY='tapnflo_v1';
+function loadState(){try{return JSON.parse(localStorage.getItem(STORE_KEY))||null}catch{return null}}
+function saveState(){localStorage.setItem(STORE_KEY,JSON.stringify(state))}
+function resetWallet(){
+  if(!confirm('This will delete your wallet and PIN. Continue?'))return;
+  localStorage.removeItem(STORE_KEY);location.reload();
+}
+
+let state=loadState()||{pin:null,user:{name:'Swayam',uid:'UID123',balance:500},threshold:100,log:[]};
+
+// ════════════════════════════════════
+//  PIN PAD BUILDER
+// ════════════════════════════════════
+function buildPad(gridId,onDigit,onDel){
+  const g=document.getElementById(gridId);g.innerHTML='';
+  ['1','2','3','4','5','6','7','8','9'].forEach(n=>{
+    const b=document.createElement('button');b.className='pin-key';b.textContent=n;
+    b.addEventListener('click',()=>onDigit(n));g.appendChild(b);
+  });
+  const blank=document.createElement('button');blank.className='pin-key';blank.style.visibility='hidden';
+  const zero=document.createElement('button');zero.className='pin-key';zero.textContent='0';zero.addEventListener('click',()=>onDigit('0'));
+  const del=document.createElement('button');del.className='pin-key del';del.textContent='⌫';del.addEventListener('click',onDel);
+  g.appendChild(blank);g.appendChild(zero);g.appendChild(del);
+}
+function updateDots(id,cur,mode='normal'){
+  document.getElementById(id).querySelectorAll('.pin-dot').forEach((d,i)=>{
+    d.classList.remove('filled','error','success');
+    if(i<cur.length)d.classList.add(mode==='error'?'error':mode==='success'?'success':'filled');
+  });
+}
+
+// ════════════════════════════════════
+//  SETUP
+// ════════════════════════════════════
+let setupStep=1,setupFirst='',setupCur='';
+function initSetup(){
+  showScreen('screenSetup');setupStep=1;setupFirst='';setupCur='';
+  document.getElementById('setupTitle').textContent='Create your PIN';
+  document.getElementById('setupSub').textContent='Choose a 4-digit PIN to secure your wallet';
+  document.getElementById('s1').className='setup-step active';
+  document.getElementById('s2').className='setup-step';
+  document.getElementById('setupError').textContent='';
+  updateDots('setupDots','');
+  buildPad('setupGrid',setupDigit,()=>{setupCur=setupCur.slice(0,-1);updateDots('setupDots',setupCur);document.getElementById('setupError').textContent=''});
+}
+function setupDigit(n){
+  if(setupCur.length>=4)return;
+  setupCur+=n;updateDots('setupDots',setupCur);
+  if(setupCur.length===4){
+    if(setupStep===1){
+      setupFirst=setupCur;setupCur='';setupStep=2;
+      document.getElementById('s1').className='setup-step done';
+      document.getElementById('s2').className='setup-step active';
+      document.getElementById('setupTitle').textContent='Confirm your PIN';
+      document.getElementById('setupSub').textContent='Re-enter the same PIN';
+      document.getElementById('setupError').textContent='';
+      setTimeout(()=>updateDots('setupDots',''),200);
+    } else {
+      if(setupCur===setupFirst){
+        updateDots('setupDots',setupCur,'success');
+        state.pin=setupCur;saveState();
+        setTimeout(()=>{showScreen('screenApp');renderApp()},400);
+      } else {
+        updateDots('setupDots',setupCur,'error');
+        document.getElementById('setupError').textContent="PINs don't match. Try again.";
+        setTimeout(()=>{setupStep=1;setupFirst='';setupCur='';
+          document.getElementById('s1').className='setup-step active';
+          document.getElementById('s2').className='setup-step';
+          document.getElementById('setupTitle').textContent='Create your PIN';
+          document.getElementById('setupSub').textContent='Choose a 4-digit PIN to secure your wallet';
+          document.getElementById('setupError').textContent='';
+          updateDots('setupDots','');
+        },700);
+      }
+    }
+  }
+}
+
+// ════════════════════════════════════
+//  LOGIN
+// ════════════════════════════════════
+let loginCur='';
+function initLogin(){
+  showScreen('screenLogin');loginCur='';
+  updateDots('loginDots','');document.getElementById('loginError').textContent='';
+  buildPad('loginGrid',loginDigit,()=>{loginCur=loginCur.slice(0,-1);updateDots('loginDots',loginCur);document.getElementById('loginError').textContent=''});
+}
+function loginDigit(n){
+  if(loginCur.length>=4)return;
+  loginCur+=n;updateDots('loginDots',loginCur);
+  if(loginCur.length===4){
+    if(loginCur===state.pin){
+      updateDots('loginDots',loginCur,'success');
+      setTimeout(()=>{showScreen('screenApp');renderApp()},350);
+    } else {
+      updateDots('loginDots',loginCur,'error');
+      document.getElementById('loginError').textContent='Incorrect PIN. Try again.';
+      setTimeout(()=>{loginCur='';updateDots('loginDots','');document.getElementById('loginError').textContent=''},700);
+    }
+  }
+}
+
+// ════════════════════════════════════
+//  APP
+// ════════════════════════════════════
+function renderApp(){
+  const u=state.user;
+  document.getElementById('appBalance').textContent=u.balance;
+  document.getElementById('appUID').textContent=u.uid;
+  document.getElementById('profileAvatar').textContent=u.name.slice(0,2).toUpperCase();
+  document.getElementById('profileName').textContent=u.name;
+  document.getElementById('profileUID2').textContent=u.uid;
+  document.getElementById('settingName').textContent=u.name;
+  document.getElementById('settingUID').textContent=u.uid;
+  document.getElementById('thresholdInput').value=state.threshold;
+  renderStats();renderHistory();renderRecent();
+}
+
+function renderStats(){
+  const u=state.user;
+  document.getElementById('statBalance').textContent=u.balance;
+  document.getElementById('statThreshold').textContent=state.threshold;
+  const txs=state.log.filter(e=>e.badgeClass==='s');
+  document.getElementById('statTxCount').textContent=txs.length;
+  const spent=txs.reduce((s,e)=>{const m=e.meta.match(/(\d+) pts/);return s+(m?parseInt(m[1]):0)},0);
+  document.getElementById('statSpent').textContent=spent;
+}
+
+function renderHistory(){
+  const el=document.getElementById('historyList');
+  if(!state.log.length){el.innerHTML='<div class="tx-empty">No transactions yet.</div>';return}
+  el.innerHTML='';
+  state.log.forEach(e=>{
+    const div=document.createElement('div');div.className='tx-item';
+    div.innerHTML=`<div class="tx-left"><div class="tx-label">${e.label}</div><div class="tx-meta">${e.meta}</div></div><span class="tx-badge ${e.badgeClass}">${e.badgeText}</span>`;
+    el.appendChild(div);
+  });
+}
+
+function renderRecent(){
+  const el=document.getElementById('recentList');
+  const items=state.log.slice(0,3);
+  if(!items.length){el.innerHTML='<div class="tx-empty" style="padding:1rem 0">No transactions yet.</div>';return}
+  el.innerHTML='';
+  items.forEach(e=>{
+    const div=document.createElement('div');div.className='tx-item';div.style.marginBottom='6px';
+    div.innerHTML=`<div class="tx-left"><div class="tx-label">${e.label}</div><div class="tx-meta">${e.meta}</div></div><span class="tx-badge ${e.badgeClass}">${e.badgeText}</span>`;
+    el.appendChild(div);
+  });
+}
+
+function clearLog(){
+  if(!confirm('Clear all transaction history?'))return;
+  state.log=[];saveState();renderHistory();renderRecent();renderStats();
+}
+
+// ── Tabs ──
+function switchTab(name){
+  document.querySelectorAll('.nav-tab').forEach((t,i)=>{
+    const tabs=['overview','history','topup','profile'];
+    t.classList.toggle('active',tabs[i]===name);
+  });
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('active',p.id===`tab-${name}`));
+  if(name==='overview'){renderStats();renderRecent()}
+  if(name==='history')renderHistory();
+}
+
+// ── Top-up ──
+function doTopup(){
+  const pts=parseInt(document.getElementById('topupInput').value,10);
+  if(isNaN(pts)||pts<=0)return;
+  state.user.balance+=pts;
+  logEntry(`Top-up +${pts} pts`,`manual · bal: ${state.user.balance}`,'d','Top-up');
+  document.getElementById('topupLog').textContent=`+${pts} pts added → balance: ${state.user.balance}`;
+  renderApp();saveState();
+}
+function quickTopup(pts){
+  state.user.balance+=pts;
+  logEntry(`Top-up +${pts} pts`,`quick · bal: ${state.user.balance}`,'d','Top-up');
+  document.getElementById('topupLog').textContent=`+${pts} pts added → balance: ${state.user.balance}`;
+  renderApp();saveState();
+}
+function devSet(val){
+  state.user.balance=val;
+  logEntry(`[DEV] Balance → ${val}`,`override`,'d','Dev');
+  document.getElementById('topupLog').textContent=`Balance set to ${val}`;
+  renderApp();saveState();
+}
+
+// ── Threshold ──
+function saveThreshold(){
+  const v=parseInt(document.getElementById('thresholdInput').value,10);
+  if(isNaN(v)||v<0)return;
+  state.threshold=v;saveState();renderStats();
+  document.getElementById('statThreshold').textContent=v;
+}
+
+// ── Change PIN ──
+let cpStep=1,cpFirst='',cpCur='';
+function openChangePIN(){
+  cpStep=1;cpFirst='';cpCur='';
+  document.getElementById('cpTitle').textContent='Change PIN';
+  document.getElementById('cpSub').textContent='Enter your current PIN';
+  document.getElementById('cpError').textContent='';
+  updateDots('cpDots','');
+  buildPad('cpGrid',cpDigit,()=>{cpCur=cpCur.slice(0,-1);updateDots('cpDots',cpCur);document.getElementById('cpError').textContent=''});
+  document.getElementById('changePINModal').classList.add('open');
+}
+function closeChangePIN(){document.getElementById('changePINModal').classList.remove('open');cpCur='';cpFirst='';cpStep=1}
+function cpDigit(n){
+  if(cpCur.length>=4)return;
+  cpCur+=n;updateDots('cpDots',cpCur);
+  if(cpCur.length===4){
+    if(cpStep===1){
+      if(cpCur!==state.pin){
+        updateDots('cpDots',cpCur,'error');document.getElementById('cpError').textContent='Incorrect PIN.';
+        setTimeout(()=>{cpCur='';updateDots('cpDots','');document.getElementById('cpError').textContent=''},700);return;
+      }
+      cpStep=2;cpFirst='';cpCur='';
+      document.getElementById('cpTitle').textContent='New PIN';
+      document.getElementById('cpSub').textContent='Choose your new 4-digit PIN';
+      document.getElementById('cpError').textContent='';
+      setTimeout(()=>updateDots('cpDots',''),200);
+    } else if(cpStep===2){
+      cpFirst=cpCur;cpCur='';cpStep=3;
+      document.getElementById('cpTitle').textContent='Confirm new PIN';
+      document.getElementById('cpSub').textContent='Re-enter your new PIN';
+      document.getElementById('cpError').textContent='';
+      setTimeout(()=>updateDots('cpDots',''),200);
+    } else {
+      if(cpCur===cpFirst){
+        updateDots('cpDots',cpCur,'success');
+        state.pin=cpCur;saveState();
+        setTimeout(()=>closeChangePIN(),400);
+      } else {
+        updateDots('cpDots',cpCur,'error');document.getElementById('cpError').textContent="PINs don't match.";
+        setTimeout(()=>{cpStep=2;cpFirst='';cpCur='';
+          document.getElementById('cpTitle').textContent='New PIN';
+          document.getElementById('cpSub').textContent='Choose your new 4-digit PIN';
+          document.getElementById('cpError').textContent='';
+          updateDots('cpDots','');
+        },700);
+      }
+    }
+  }
+}
+
+// ── Log ──
+function logEntry(label,meta,badgeClass,badgeText){
+  state.log.unshift({label,meta,badgeClass,badgeText,ts:Date.now()});
+  if(state.log.length>50)state.log.pop();
+  saveState();
+}
+
+// ── Lock ──
+function lockApp(){showScreen('screenLogin');initLogin()}
+
+// ════════════════════════════════════
+//  SCREEN ROUTING
+// ════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════
+if(!state.pin)initSetup();
+else initLogin();
+</script>
+</body>
+</html>
